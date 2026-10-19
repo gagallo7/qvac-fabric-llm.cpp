@@ -34,15 +34,17 @@ extern "C" {
 //     b12032 fork: 111, temp-11018: 110).
 // 126 adds the speech ops to the ggml_op enum (b12429 fork: 114, b12032 fork:
 //     112, temp-11018: 111).
+// 127 adds GATED_DELTA_NET_DEFERRED and GDN_CONV_DEFERRED to the ggml_op enum
+//     (b12429 fork: 115, b12032 fork: 113, temp-11259: 112).
 // A minor bump is additive: the client still accepts a server with an older
 // minor and must gate every command introduced by a later minor on the minor
 // the server announces at HELLO.
-#define RPC_PROTO_MAJOR_VERSION    126
+#define RPC_PROTO_MAJOR_VERSION    127
 #define RPC_PROTO_MINOR_VERSION    0
 #define RPC_PROTO_PATCH_VERSION    0
 
 #ifdef  __cplusplus
-static_assert(GGML_OP_COUNT == 124, "GGML_OP_COUNT has changed - update RPC_PROTO_PATCH_VERSION");
+static_assert(GGML_OP_COUNT == 126, "GGML_OP_COUNT has changed - update RPC_PROTO_PATCH_VERSION");
 #endif
 
 #define GGML_RPC_MAX_SERVERS       16
