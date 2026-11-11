@@ -3690,7 +3690,18 @@ static ggml_backend_buffer_type_t ggml_backend_rpc_device_get_buffer_type(ggml_b
 static bool ggml_backend_rpc_device_supports_op(ggml_backend_dev_t dev, const struct ggml_tensor * op) {
     GGML_UNUSED(dev);
     //TODO: call the remote backend and cache the results
-    return op->op != GGML_OP_MUL_MAT_CONVROT && op->op != GGML_OP_CONVROT;
+    // the client cannot query the remote backend, and these ops are missing on some backends
+    return op->op != GGML_OP_MUL_MAT_CONVROT && op->op != GGML_OP_CONVROT &&
+           op->op != GGML_OP_SSM_CONV_RAGGED && op->op != GGML_OP_GATED_DELTA_NET_RAGGED &&
+           op->op != GGML_OP_GATED_DELTA_NET_DEFERRED && op->op != GGML_OP_GDN_CONV_DEFERRED &&
+           op->op != GGML_OP_ROPE_FLUX &&
+           // no CUDA, HIP or SYCL kernel
+           op->op != GGML_OP_AFFINE_PRELU && op->op != GGML_OP_BIAS_GELU &&
+           op->op != GGML_OP_CHANNEL_SHUFFLE && op->op != GGML_OP_CONV_1D_DW_DIRECT &&
+           op->op != GGML_OP_GRU && op->op != GGML_OP_LSTM_CELL &&
+           op->op != GGML_OP_NORM_CHANNEL && op->op != GGML_OP_PAD_REPLICATE_1D &&
+           op->op != GGML_OP_SCALE_RESIDUAL && op->op != GGML_OP_SNAKE &&
+           op->op != GGML_OP_TDT_STEP && op->op != GGML_OP_ZERO_UPSAMPLE;
 }
 
 static bool ggml_backend_rpc_device_supports_buft(ggml_backend_dev_t dev, ggml_backend_buffer_type_t buft) {
