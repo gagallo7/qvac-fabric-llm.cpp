@@ -13357,11 +13357,11 @@ inline bool wide_gemv_usable(const ggml_backend_opencl_context *backend_ctx) {
     return backend_ctx && backend_ctx->wide_gemv_wg_ok;
 }
 
-// Default for the tiled and o4 lm_head/embed GEMV variants: off on the E031.47
-// compiler (see adreno_e031_47_compiler), where the Galaxy S25 Ultra aborted in
+// Default for the o4 lm_head/embed GEMV variants: off on the E031.47 compiler
+// (see adreno_e031_47_compiler), where the Galaxy S25 Ultra aborted in
 // clEnqueueNDRangeKernel on the q6_K variant during decode. Those devices keep
-// the 2-output kernels the 10549 line shipped. The
-// GGML_OPENCL_{Q4K,Q6K}_GEMV_{TILED,O4} knobs still force a variant on.
+// the 2-output kernels the 10549 line shipped, unless the tiled layout below
+// takes the weight. The GGML_OPENCL_{Q4K,Q6K}_GEMV_O4 knobs still force o4 on.
 inline bool wide_gemv_default_on(const ggml_backend_opencl_context *backend_ctx) {
     return wide_gemv_usable(backend_ctx) && !adreno_e031_47_compiler(backend_ctx);
 }
@@ -13388,9 +13388,16 @@ inline bool wide_gemv_default_on(const ggml_backend_opencl_context *backend_ctx)
 // LOSS and inverts the ranking. The same box, after a reboot and a gate that
 // waits for policy6 to return to 4396800, reports the +11.9% above with no
 // order bias. A7X regresses hard on this layout and stays off.
+//
+// Unlike o4, the tiled layout stays on with the E031.47 compiler, as upstream
+// has it: upstream b12859 runs it on a Galaxy S25 (Adreno 830, E031.47.18.36)
+// at every decode step. With the 2-output fallback, which reads the long-vocab
+// lm_head through the texture cache, that phone decoded about 20% slower than
+// upstream on every model with a q6_K lm_head (llama 1B Q4_0 tg128: 47 against
+// 59 tok/s) and at the same speed on Q8_0 models.
 // GGML_OPENCL_{Q4K,Q6K}_GEMV_TILED forces either way (=0 off, any other value on).
 inline bool tiled_gemv_default_on(const ggml_backend_opencl_context *backend_ctx) {
-    return wide_gemv_default_on(backend_ctx) &&
+    return wide_gemv_usable(backend_ctx) &&
            (backend_ctx->adreno_gen == ADRENO_GPU_GEN::X2E ||
             backend_ctx->adreno_gen == ADRENO_GPU_GEN::A8X);
 }
