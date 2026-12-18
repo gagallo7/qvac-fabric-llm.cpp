@@ -22,10 +22,6 @@ const uint COLS_PER_WG = SUBGROUP_SIZE / LANES_PER_COLUMN;
 const uint ROWS_PER_LANE = S_V / LANES_PER_COLUMN;
 
 uint row_index(uint r, uint lane) {
-    // Keep four adjacent rows together in each lane.
-    if (PACKED_ROWS) {
-        return (r / 4u * LANES_PER_COLUMN + lane) * 4u + r % 4u;
-    }
     return r * LANES_PER_COLUMN + lane;
 }
 
@@ -192,7 +188,7 @@ void main() {
 
     for (uint t = 0; t < n_tokens; t++) {
         const uint q_off = iq3 * sq3 + t * sq2 + iq1 * sq1;
-        const uint k_off = iq3 * sk3 + t * sk2 + iq1 * sk1;
+        const uint k_off = q_off;
         const uint v_off = seq_id * sv3 + t * sv2 + head_id * sv1;
         const uint gb_off = seq_id * sb3 + t * sb2 + head_id * sb1;
         const FLOAT_TYPE beta_val = FLOAT_TYPE(data_beta[gb_off]);
