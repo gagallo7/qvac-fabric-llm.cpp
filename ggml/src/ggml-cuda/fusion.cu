@@ -1840,7 +1840,12 @@ static int ggml_cuda_try_fuse_ssm_conv_state(ggml_backend_cuda_context * cuda_ct
     }
 
     // a thread reads the window of its channel before it stores, so the store may be the state itself
-    if (state->data != store->data || state->nb[1] != n_conv*sizeof(float) || state->nb[2] != store->nb[1]) {
+    if (state->nb[1] != n_conv*sizeof(float) || state->nb[2] != store->nb[1]) {
+        return 0;
+    }
+    // A gathered window can use separate storage. Reject partial overlap with the cache.
+    if (state->data != store->data && (!state->view_src || state->view_src->op != GGML_OP_GET_ROWS ||
+            ggml_cuda_tensors_overlap(state, store) || ggml_cuda_tensors_overlap(silu, store))) {
         return 0;
     }
     for (const ggml_tensor * src : { state, x, w }) {
@@ -1989,6 +1994,9 @@ static void ggml_cuda_gather_ssm_conv_state(ggml_cgraph * cgraph, int silu_idx, 
 
     if (ggml_cuda_gather_nodes(cgraph, moved, end, ggml_cuda_view_root(cpy->src[1]))) {
         params->add_alloc_dep(params->user_data, const_cast<ggml_tensor *>(x), silu);
+        if (!hist && win->view_src && win->view_src->op == GGML_OP_GET_ROWS) {
+            params->add_alloc_dep(params->user_data, const_cast<ggml_tensor *>(win), silu);
+        }
     }
 }
 
