@@ -10515,8 +10515,9 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
     }
 
     // On Mali (measured on G720) MMVQ is slower than the dequant shader, also for n > 1.
+    // Single-column Q8_0 is the exception: MMVQ decoded Q8_0 models 11-14% faster on a G715.
     if (device->vendor_id == VK_VENDOR_ID_ARM) {
-        return false;
+        return !mul_mat_id && n == 1 && src0_type == GGML_TYPE_Q8_0;
     }
 
     // q6_k only has 2-byte alignment which makes it somewhat problematic,
