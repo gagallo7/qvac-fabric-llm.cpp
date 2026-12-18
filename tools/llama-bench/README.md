@@ -95,6 +95,8 @@ Each test is repeated the number of times given by `-r`, and the results are ave
 
 Using the `-d <n>` option, each test can be run at a specified context depth, prefilling the KV cache with `<n>` tokens.
 
+A nonzero `--moe-cache-mib` also reserves a single output row (`n_outputs_max = 1`), so the compute buffer holds no logits for the whole batch. Prompt processing speed can differ between the two reservations, so a sweep such as `--moe-cache-mib 0,N` changes both the cache size and the output reservation.
+
 For a description of the other options, see the [completion example](../completion/README.md).
 
 > [!NOTE]

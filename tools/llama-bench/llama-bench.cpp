@@ -1355,8 +1355,13 @@ struct cmd_params_instance {
         cparams.offload_kqv     = !no_kv_offload;
         cparams.flash_attn_type = flash_attn;
         cparams.embeddings      = embeddings;
-        // Prompt and decode batches request one logit row. Embedding batches can return every row.
-        cparams.n_outputs_max   = embeddings ? 0 : 1;
+        // Prompt and decode batches request one logit row. With a fixed MoE cache, reserve only that row so the
+        // compute buffer does not hold logits for the whole batch. Other runs keep the library default (n_batch rows)
+        // so their speed stays comparable with apps and earlier builds: a 1-row reservation is slower for prompt
+        // processing on some GPUs.
+        if (!embeddings && moe_cache_mib > 0) {
+            cparams.n_outputs_max = 1;
+        }
         cparams.op_offload      = !no_op_offload;
         cparams.prefetch_weights = prefetch_weights;
         cparams.moe_cache_size   = static_cast<size_t>(moe_cache_mib) * 1024 * 1024;
